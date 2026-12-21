@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chitta &amp; Kala Productions</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235eead4'/%3E%3Cstop offset='1' stop-color='%230891b2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='11' fill='url(%23g)'/%3E%3Cpath d='M11 12.5h18a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5H21.5L16 31v-4.5h-5A2.5 2.5 0 0 1 8.5 24v-9A2.5 2.5 0 0 1 11 12.5z' fill='%2306222a'/%3E%3Crect x='13' y='17' width='14' height='2.4' rx='1.2' fill='white'/%3E%3Crect x='13' y='21.4' width='8.5' height='2.4' rx='1.2' fill='%235eead4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="bgglow" aria-hidden="true"></div>
+
+<!-- ================= TOP BAR ================= -->
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs>
+      <rect width="40" height="40" rx="11" fill="url(#lg)"/>
+      <path d="M11 12.5h18a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5H21.5L16 31v-4.5h-5A2.5 2.5 0 0 1 8.5 24v-9A2.5 2.5 0 0 1 11 12.5z" fill="#06222a"/>
+      <rect x="13" y="17" width="14" height="2.4" rx="1.2" fill="#fff"/><rect x="13" y="21.4" width="8.5" height="2.4" rx="1.2" fill="#5eead4"/>
+    </svg>
+    <span class="brandname">Chitta &amp; Kala <b>Productions</b></span>
+  </div>
+
+  <div id="fileInfo" class="fileinfo" hidden>
+    <strong id="fileName"></strong><span id="fileDur" class="muted mono"></span>
+    <label class="linkbtn" for="file">Change</label>
+  </div>
+  <input type="file" id="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden>
+
+  <div class="grow"></div>
+  <span id="statusChip" class="status" title="Your Groq key stays on the server and is never sent to the browser">
+    <i class="dot"></i><span id="statusText">Checking…</span>
+  </span>
+  <button id="dlSrt" class="btn ghost" disabled>Download .srt</button>
+  <button id="dlVideo" class="btn light" disabled><span data-icon="download"></span>Export video</button>
+</header>
+
+<div id="keyBanner" class="notice error" hidden></div>
+<div id="err" class="notice error" hidden><span id="errText"></span><button id="errClose" class="iconbtn" title="Dismiss">×</button></div>
+
+<!-- ================= WORKSPACE ================= -->
+<div class="app">
+
+  <!-- ---------- viewer + transport ---------- -->
+  <main class="viewerwrap">
+    <div class="viewer" id="viewer">
+
+      <label id="empty" class="dropzone" for="file">
+        <div class="dzcenter">
+          <svg class="phone" viewBox="0 0 120 150" aria-hidden="true">
+            <defs>
+              <linearGradient id="ph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3138"/><stop offset="1" stop-color="#1c2025"/></linearGradient>
+              <linearGradient id="sc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f4a58"/><stop offset="1" stop-color="#5b3d4a"/></linearGradient>
+            </defs>
+            <rect x="12" y="4" width="96" height="142" rx="20" fill="url(#ph)" stroke="#3a424b" stroke-width="2"/>
+            <rect x="20" y="14" width="80" height="122" rx="13" fill="url(#sc)"/>
+            <circle cx="60" cy="58" r="17" fill="rgba(255,255,255,.12)"/>
+            <path d="M54 50v16l14-8z" fill="#fff" opacity=".9"/>
+            <rect x="30" y="100" width="60" height="9" rx="4.5" fill="#fff"/>
+            <rect x="40" y="114" width="40" height="9" rx="4.5" fill="#42d3c8"/>
+          </svg>
+          <h2>Drop your video here</h2>
+          <p class="muted">MP4, MOV or WebM. The picture stays on your computer.</p>
+          <span class="btn light dzbtn">Choose a video</span>
+        </div>
+
+        <div class="dzextra">
+          <div class="sample">
+            <span class="urdu-sample" dir="rtl">آج میں بادشاہی مسجد میں گھومنے آیا</span>
+            <span class="arrow" data-icon="wand"></span>
+            <span class="roman-sample">aaj main Badshahi Masjid mein ghoomne aaya</span>
+          </div>
+          <ol class="how">
+            <li><b>1</b><span>Add your video</span></li>
+            <li><b>2</b><span>Generate Roman Urdu</span></li>
+            <li><b>3</b><span>Edit, style and export</span></li>
+          </ol>
+        </div>
+      </label>
+
+      <div id="stageBox" class="stagebox" hidden>
+        <video id="video" playsinline preload="metadata"></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div id="videoErr" class="notice error floating" hidden></div>
+    </div>
+
+    <div class="transport" id="transport" hidden>
+      <span id="timeText" class="timecode mono"><b>0:00.0</b> <i>/ 0:00.0</i></span>
+      <div class="tcenter">
+        <button id="prevSub" class="iconbtn" title="Previous subtitle" data-icon="skipPrev"></button>
+        <button id="play" class="playbtn" title="Play / pause (Space)" data-icon="play" data-size="22" disabled></button>
+        <button id="nextSub" class="iconbtn" title="Next subtitle" data-icon="skipNext"></button>
+      </div>
+      <div class="tright">
+        <button id="mute" class="iconbtn" title="Mute" data-icon="volume"></button>
+        <button id="fullscreen" class="iconbtn" title="Full screen" data-icon="fullscreen"></button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ---------- side panel ---------- -->
+  <aside class="side" id="side">
+
+    <!-- (a) set up and generate -->
+    <section id="viewGenerate" class="view">
+      <div class="viewhead"><h2>Generate subtitles</h2><button id="backToEditor" class="linkbtn" hidden>Back to subtitles</button></div>
+      <div class="field">
+        <span class="flabel">Subtitle language</span>
+        <div class="langseg wide" role="group" aria-label="Subtitle language">
+          <button type="button" data-lang="roman">Roman Urdu</button>
+          <button type="button" data-lang="urdu" class="ur">اردو</button>
+        </div>
+        <span class="fhint">Urdu keeps the original script and is faster: no second step is needed.</span>
+      </div>
+      <label class="field" id="namesField">
+        <span class="flabel">Names and places <em>Optional</em></span>
+        <textarea id="names" rows="3" placeholder="Badshahi Masjid, Lahore, Ali Raza"></textarea>
+        <span class="fhint" id="namesHint">They are spelled exactly as you type them.</span>
+      </label>
+      <div class="field">
+        <span class="flabel">Most words in one subtitle</span>
+        <div class="stepper">
+          <button id="mwDec" type="button" title="Fewer" data-icon="minus" data-size="16"></button>
+          <input id="maxWords" type="number" min="1" max="15" value="7" aria-label="Most words in one subtitle">
+          <button id="mwInc" type="button" title="More" data-icon="plus" data-size="16"></button>
+        </div>
+      </div>
+      <button id="make" class="btn primary wide" disabled><span data-icon="sparkles"></span>Generate subtitles</button>
+      <p id="genHint" class="fhint center">Choose a video first. Only its sound is sent to Groq.</p>
+
+      <div class="trust">
+        <div><span data-icon="shield"></span><span><b>Private by design</b><br>Your picture never leaves this computer.</span></div>
+        <div><span data-icon="sparkles"></span><span><b>Full spelling</b><br>“main”, “mein”, “hai”, “nahi” — never “ma”, “ha”, “nai”.</span></div>
+      </div>
+    </section>
+
+    <!-- (b) generating: steps -->
+    <section id="viewProgress" class="view" hidden>
+      <div class="viewhead"><h2>Generating subtitles</h2></div>
+      <ol class="steps">
+        <li class="step pending" data-step="extract"><i class="sicon"></i><div><div class="stitle">Take the sound out of the video</div><progress class="sbar" max="1" value="0"></progress><div class="smsg"></div></div></li>
+        <li class="step pending" data-step="listen"><i class="sicon"></i><div><div class="stitle">Listen to the Urdu</div><progress class="sbar" max="1" value="0"></progress><div class="smsg"></div></div></li>
+        <li class="step pending" data-step="write"><i class="sicon"></i><div><div class="stitle">Write it in Roman Urdu</div><progress class="sbar" max="1" value="0"></progress><div class="smsg"></div></div></li>
+      </ol>
+      <button id="stop" class="btn ghost wide" disabled><span data-icon="stop" data-size="14"></span>Stop</button>
+    </section>
+
+    <!-- (c) editor -->
+    <section id="viewEditor" class="view editor" hidden>
+      <nav class="tabs" role="tablist">
+        <button class="tab on" id="tabSubs" role="tab" data-pane="paneSubs">Subtitles <span id="subCount" class="count">0</span></button>
+        <button class="tab" id="tabStyle" role="tab" data-pane="paneStyle">Style</button>
+        <button class="tab" id="tabTitles" role="tab" data-pane="paneTitles">Titles <span id="titleCount" class="count"></span></button>
+        <div class="langseg" role="group" aria-label="Subtitle language" title="Choose which language is shown, edited and exported">
+          <button type="button" data-lang="roman">Roman</button>
+          <button type="button" data-lang="urdu" class="ur">اردو</button>
+        </div>
+      </nav>
+
+      <div class="pane on" id="paneSubs">
+        <div class="toolbar">
+          <button id="addLine" class="tbtn" title="Add a subtitle at the playhead"><span data-icon="plus" data-size="16"></span>Add</button>
+          <button id="undo" class="tbtn" disabled title="Undo (Ctrl+Z)"><span data-icon="undo" data-size="16"></span>Undo</button>
+          <button id="fill" class="tbtn accent" hidden>Write missing lines</button>
+          <span class="grow"></span>
+          <button id="regen" class="tbtn" title="Make the subtitles again"><span data-icon="refresh" data-size="16"></span>Generate again</button>
+        </div>
+        <div id="restored" class="restored" hidden></div>
+        <div id="list" class="list"></div>
+      </div>
+
+      <div class="pane" id="paneTitles">
+        <div id="titleEditor" class="card tedit" hidden></div>
+        <div class="tbar2">
+          <button id="addText" class="btn light"><span data-icon="plus" data-size="16"></span>Add text</button>
+          <button id="findNums" class="btn ghost">Find numbers in my talk</button>
+        </div>
+        <div id="suggest" class="suggest" hidden></div>
+        <div id="titleListBox" hidden>
+          <h3>On this video</h3>
+          <div id="titleList" class="titlelist"></div>
+        </div>
+        <h3>Add a title</h3>
+        <div class="addmode"><div class="lab">Add as</div><div id="addMode" class="seg2"></div></div>
+        <input type="text" id="titleSearch" class="searchbox" placeholder="Search titles…">
+        <div id="titleFilter" class="filterrow"></div>
+        <div id="titleGallery" class="templates"></div>
+      </div>
+
+      <div class="pane" id="paneStyle">
+        <h3>Template</h3>
+        <div id="tplFilter" class="filterrow"></div>
+        <div id="templates" class="templates"></div>
+
+        <div id="variantsBox">
+          <h3>Variants</h3>
+          <div id="variants" class="variants"></div>
+        </div>
+
+        <div id="subjectBox" hidden>
+          <h3>Subject detection</h3>
+          <div class="subjectrow">
+            <span id="subjectStatus" class="subjectstatus"></span>
+            <div class="langseg" id="subjectQ" role="group" aria-label="Detection quality"><button type="button" data-q="fast">Fast</button><button type="button" data-q="accurate">Accurate</button></div>
+          </div>
+          <div class="fhint">Finds the person in every frame. Fast is quicker; Accurate follows outlines better but is several times slower, especially when exporting.</div>
+          <label class="slider"><span class="srow"><span>Big word height</span><span id="behindYV" class="mono val"></span></span><input type="range" id="behindY" min="10" max="75" step="1"></label>
+          <div class="fhint">Move the big word so it overlaps the person: the further it overlaps, the more it looks like it is behind them.</div>
+        </div>
+
+        <h3>Text color</h3>
+        <div class="swatches"><span id="colors" class="swatches"></span>
+          <label class="sw custom" title="Pick any color"><input type="color" id="customColor" value="#ffffff"><span data-icon="plus" data-size="16"></span></label>
+        </div>
+
+        <div id="fontBox">
+        <h3>Writing style</h3>
+        <div id="fonts" class="fonts"></div>
+        <div class="seg" id="fontSeg">
+          <button id="bold" class="segbtn" title="Bold"><b>B</b></button>
+          <button id="italic" class="segbtn" title="Italic"><i>I</i></button>
+        </div>
+        </div>
+
+        <label class="slider"><span class="srow"><span>Size</span><span id="sizeV" class="mono val"></span></span><input type="range" id="size" min="3" max="10" step="0.1"></label>
+        <label class="slider"><span class="srow"><span>Height from bottom</span><span id="bottomV" class="mono val"></span></span><input type="range" id="bottom" min="2" max="80" step="1"></label>
+
+        <h3>My presets</h3>
+        <div class="presetrow"><input type="text" id="presetName" maxlength="28" placeholder="Preset name"><button id="savePreset" class="btn ghost">Save preset</button></div>
+        <div id="presets" class="presets"></div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ---------- timeline ---------- -->
+  <section class="timeline" id="timeline">
+    <div class="tlbar">
+      <div class="tlleft"><h3>Timeline</h3>
+        <div class="langseg tlmode" id="tlMode" hidden><button type="button" data-mode="lines" class="on">Lines</button><button type="button" data-mode="words">Words</button></div>
+        <span id="tlHint" class="muted tlhint"></span></div>
+      <label class="zoom" id="zoomBox" hidden><span>Zoom</span><input type="range" id="zoom" min="0" max="100" step="0.5" value="50"></label>
+    </div>
+    <div id="tlEmpty" class="tlempty">The timeline appears here after you choose a video.</div>
+    <div id="tlScroll" class="tlscroll" hidden>
+      <div id="tlContent" class="tlcontent">
+        <div id="tlRuler" class="tlruler"></div>
+        <div id="tlTitles" class="tltitles"></div>
+        <div id="tlTrack" class="tltrack"></div>
+        <canvas id="tlWave" class="tlwave"></canvas>
+        <div id="playhead" class="playhead"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= MODAL (export) ================= -->
+<div id="modal" class="modal" hidden>
+  <div class="modalcard" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h2 id="mTitle">Exporting your video</h2>
+    <progress id="mBar" max="1" value="0"></progress>
+    <div class="mfoot">
+      <span id="mMsg" class="muted"></span>
+      <button id="mStop" class="btn ghost">Stop</button>
+      <button id="mDone" class="btn light" hidden>Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
