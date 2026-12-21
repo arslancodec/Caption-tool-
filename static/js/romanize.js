@@ -1,5 +1,5 @@
 // Step 4: Urdu subtitle lines -> Roman Urdu (full spelling) via the backend.
-import { callApi } from "./api.js";
+import { callApi, ApiError } from "./api.js";
 
 export const BATCH_SIZE = 35;
 const URDU_LETTERS = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
@@ -59,11 +59,12 @@ function parseReply(data) {
   return out;
 }
 
-async function askBatch(batch, names, context, spellings, opts) {
-  const data = await callApi("/api/chat", {
+async function askBatch(batch, names, context, spellings, opts, plain = false) {
+  const data = await callApi("api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      plain,                                        // true = ask without Groq's strict JSON mode (we read the reply leniently)
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: userPrompt(batch, names, context, spellings) },
@@ -71,6 +72,24 @@ async function askBatch(batch, names, context, spellings, opts) {
     }),
   }, opts);
   return parseReply(data);
+}
+
+// Groq sometimes says "Failed to validate JSON" when the model's answer is not clean JSON.
+const isJsonFail = (e) => e instanceof ApiError && e.status === 400 && /validate json|json_validate|failed_generation/i.test(`${e.message} ${e.code}`);
+
+/** Ask for a batch; on a JSON failure ask again in plain mode, then in two smaller halves. */
+async function askSafe(batch, names, context, spellings, opts) {
+  try { return await askBatch(batch, names, context, spellings, opts, false); }
+  catch (e) { if (!isJsonFail(e)) throw e; }
+  try { return await askBatch(batch, names, context, spellings, opts, true); }
+  catch (e) { if (!isJsonFail(e)) throw e; }
+  if (batch.length <= 4) {
+    throw new ApiError("format", "The AI could not format its answer this time. Your Urdu text is ready: press “Write missing lines” to try again.", 400);
+  }
+  const mid = Math.ceil(batch.length / 2);
+  const first = await askSafe(batch.slice(0, mid), names, context, spellings, opts);
+  const second = await askSafe(batch.slice(mid), names, context, spellings, opts);
+  return new Map([...first, ...second]);
 }
 
 /**
@@ -91,7 +110,7 @@ export async function romanize(lines, { names = "", signal, onProgress = () => {
       const todo = items.filter((it) => !result.has(it.n));
       if (!todo.length) break;
       const prev = lines.slice(Math.max(0, i - 3), i).filter((l) => l.roman).map((l) => ({ urdu: l.urdu, roman: l.roman }));
-      const got = await askBatch(todo.map(({ n, urdu }) => ({ n, urdu })), names, attempt === 0 ? prev : [], [], opts);
+      const got = await askSafe(todo.map(({ n, urdu }) => ({ n, urdu })), names, attempt === 0 ? prev : [], [], opts);
       for (const it of todo) if (got.has(it.n)) result.set(it.n, got.get(it.n));
     }
     for (const it of items) {

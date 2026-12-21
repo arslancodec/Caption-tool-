@@ -92,8 +92,9 @@ async def chat(payload: dict):
         "model": "openai/gpt-oss-120b",
         "messages": payload.get("messages", []),
         "temperature": 0,
-        "response_format": {"type": "json_object"},
     }
+    if not payload.get("plain"):          # "plain" = ask without strict JSON mode (used after a "Failed to validate JSON" error)
+        body["response_format"] = {"type": "json_object"}
     try:
         async with httpx.AsyncClient(timeout=180) as c:
             r = await c.post(GROQ_CHAT, headers={"Authorization": f"Bearer {key}"}, json=body)
@@ -110,3 +111,4 @@ def index():
 
 
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+app.mount("/", StaticFiles(directory=BASE / "static"), name="site")      # style.css, js/… (same paths as when hosted as plain files)

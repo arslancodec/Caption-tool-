@@ -11,6 +11,20 @@ them, and exports an MP4 with the subtitles burned in, plus an `.srt` file. You 
 - **Your Groq key stays on the server** in `.env`. It is never sent to the browser.
 - The server listens only on `127.0.0.1`.
 
+## Putting it online for friends (free, no server)
+
+The `static` folder is a complete website, so it can be hosted as plain files, for example with **GitHub Pages**
+(this repo includes `.github/workflows/pages.yml`):
+
+1. Push to GitHub. In the repo open **Settings > Pages** and set **Source** to **GitHub Actions**.
+2. Open the **Actions** tab, wait for "Deploy to GitHub Pages" to finish (re-run it with **Run workflow** if it ran
+   before Pages was switched on). The site is then at `https://YOUR-NAME.github.io/REPO-NAME/`.
+
+With no Python server behind the page, the app switches to **browser mode** on its own: each person pastes **their own**
+free Groq key (console.groq.com/keys) in the box that appears. The key is stored only in that browser and is sent only
+to Groq, and the video still never leaves the computer. Your own key is never in the site. (With the Python server,
+as described above, the key stays on the server and the page never sees it.)
+
 ## What you need
 
 - Python 3.10 or newer

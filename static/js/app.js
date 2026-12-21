@@ -1,4 +1,4 @@
-import { getStatus } from "./api.js";
+import { getStatus, apiMode, getBrowserKey, setBrowserKey } from "./api.js";
 import { transcribeVideo } from "./transcribe.js";
 import { StoppedError } from "./audio.js";
 import { groupWords } from "./group.js";
@@ -50,9 +50,10 @@ let keyState = "checking", saving = false, savingTimer = null;
 function updateStatus() {
   const chip = $("statusChip");
   chip.classList.remove("ok", "bad", "saving");
+  chip.style.cursor = apiMode() === "browser" ? "pointer" : "";
   let text = "Checking…";
   if (keyState === "offline") { chip.classList.add("bad"); text = "Server offline"; }
-  else if (keyState === "missing") { chip.classList.add("bad"); text = "API key missing"; }
+  else if (keyState === "missing") { chip.classList.add("bad"); text = apiMode() === "browser" ? "Add Groq key" : "API key missing"; }
   else if (keyState === "ok") {
     if (saving) { chip.classList.add("saving"); text = "Saving…"; }
     else { chip.classList.add("ok"); text = store.getLines().length ? "Saved" : "Groq connected"; }
@@ -63,17 +64,41 @@ function markSaving() {
   saving = true; updateStatus();
   clearTimeout(savingTimer); savingTimer = setTimeout(() => { saving = false; updateStatus(); }, 900);
 }
-(async () => {
+async function checkKey() {
   try {
-    const s = await getStatus();
-    keyState = s.key_set ? "ok" : "missing";
-    if (!s.key_set) {
-      const b = $("keyBanner"); b.hidden = false;
-      b.textContent = "GROQ_API_KEY is missing. Copy .env.example to .env, put your Groq key in it, and restart the server.";
+    const st = await getStatus();
+    keyState = st.key_set ? "ok" : "missing";
+    const b = $("keyBanner");
+    b.hidden = st.key_set;
+    if (!st.key_set) {
+      b.textContent = "";
+      if (st.mode === "browser") {
+        b.append("To make subtitles, add your own free Groq key. It stays in this browser. ");
+        const btn = document.createElement("button"); btn.className = "btn ghost sm"; btn.textContent = "Add Groq key"; btn.onclick = openKeyModal;
+        b.append(btn);
+      } else b.textContent = "GROQ_API_KEY is missing. Copy .env.example to .env, put your Groq key in it, and restart the server.";
     }
   } catch (e) { keyState = "offline"; showErr(e.message); }
   updateStatus();
-})();
+}
+checkKey();
+
+// ---------- the key dialog (when the page is hosted as plain files) ----------
+function openKeyModal() {
+  if (apiMode() !== "browser") return;
+  $("keyInput").value = getBrowserKey();
+  $("keyModal").hidden = false;
+  setTimeout(() => $("keyInput").focus(), 50);
+}
+$("statusChip").addEventListener("click", openKeyModal);
+$("keyCancel").addEventListener("click", () => { $("keyModal").hidden = true; });
+$("keySave").addEventListener("click", () => {
+  const v = $("keyInput").value.trim();
+  if (v && !/^gsk_/i.test(v) && !confirm("This does not look like a Groq key (they start with gsk_). Save it anyway?")) return;
+  setBrowserKey(v); $("keyModal").hidden = true; checkKey(); toast(v ? "Key saved in this browser." : "Key removed.");
+});
+$("keyClear").addEventListener("click", () => { setBrowserKey(""); $("keyInput").value = ""; $("keyModal").hidden = true; checkKey(); toast("Key removed."); });
+$("keyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("keySave").click(); });
 
 // ---------- which panel is in the side column ----------
 function renderSide() {
@@ -483,7 +508,7 @@ async function run(kind, job) {
     modalClose();
     if (e instanceof StoppedError) toast("Stopped.");
     else showErr(e.message);
-  } finally { abort = null; busyKind = null; setBusy(false); renderSide(); }
+  } finally { abort = null; busyKind = null; setBusy(false); buildList(); renderSide(); }
 }
 function setBusy(b) {
   $("make").disabled = b || !currentFile; $("stop").disabled = !b; $("file").disabled = b;
@@ -513,6 +538,7 @@ const waitMsg = (s) => `Groq is busy. Trying again in ${s} second${s === 1 ? "" 
 
 $("make").addEventListener("click", () => {
   if (!currentFile) return;
+  if (apiMode() === "browser" && !getBrowserKey()) { openKeyModal(); return; }
   if (store.getLines().length && !confirm("This replaces the subtitles you have now, including your edits. Continue?")) return;
   $("restored").hidden = true;
   showStep("extract", 0, "");
@@ -551,6 +577,7 @@ $("regen").addEventListener("click", () => { forceGenerate = true; renderSide();
 $("backToEditor").addEventListener("click", () => { forceGenerate = false; renderSide(); });
 
 $("fill").addEventListener("click", () => run("fill", async (signal) => {
+  if (apiMode() === "browser" && !getBrowserKey()) { openKeyModal(); return; }
   modalOpen("Writing the missing lines");
   const missing = store.getLines().filter((l) => !l.roman.trim());
   const { failed } = await romanize(missing, {
